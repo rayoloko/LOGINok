@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tabela-estoque-supabase-db</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --line: #ddd;
+      --primary: #01696f;
+      --primary-hover: #0c4e54;
+      --danger: #b42318;
+      --danger-bg: #fdeaea;
+      --ok-bg: #e8f7ee;
+      --ok: #1f7a45;
+      --warn-bg: #fff3cd;
+      --warn: #8a6100;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .hidden { display: none !important; }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      border: 1px solid var(--line);
+    }
+
+    .card h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    .card p {
+      margin: 0 0 20px;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .field input {
+      height: 44px;
+      border: 1px solid #cfcfcf;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 16px;
+      outline: none;
+      background: #fff;
+    }
+
+    .field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(1,105,111,.12);
+    }
+
+    .btn {
+      height: 46px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 16px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: #fff;
+      border: 1px solid #f1b5b5;
+      color: var(--danger);
+    }
+
+    .msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .msg.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .msg.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .app {
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .topbar .user {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .grid .field {
+      margin-bottom: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    thead {
+      background: #f2f4f7;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #ececec;
+      font-size: 14px;
+    }
+
+    th { font-size: 13px; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .badge.ok {
+      background: #e8f7ee;
+      color: #1f7a45;
+    }
+
+    .badge.low {
+      background: #fff3cd;
+      color: #8a6100;
+    }
+
+    .loading {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        min-width: 760px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginTela" class="login-wrap">
+    <div class="card">
+      <h1>Entrar</h1>
+      <p>Acesse sua tabela de estoque com sua conta.</p>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" value="ricardo.art05@gmail.com" placeholder="seuemail@exemplo.com" required />
+        </div>
+
+        <div class="field">
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" placeholder="Sua senha" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Entrar</button>
+        <div id="msgErro" class="msg"></div>
+      </form>
+    </div>
+  </section>
+
+  <main id="appTela" class="app hidden">
+    <div class="topbar">
+      <div>
+        <h2>Tabela de Estoque</h2>
+        <div class="user" id="usuarioLogado">Usuário: -</div>
+      </div>
+
+      <div class="actions">
+        <button id="btnLogout" class="btn btn-danger">Sair</button>
+      </div>
+    </div>
+
+    <section class="panel">
+      <form id="formProduto">
+        <div class="grid">
+          <div class="field">
+            <label for="produto">Produto</label>
+            <input type="text" id="produto" placeholder="Nome do produto" required />
+          </div>
+
+          <div class="field">
+            <label for="categoria">Categoria</label>
+            <input type="text" id="categoria" placeholder="Categoria" required />
+          </div>
+
+          <div class="field">
+            <label for="quantidade">Quantidade</label>
+            <input type="number" id="quantidade" min="0" placeholder="0" required />
+          </div>
+
+          <div class="field">
+            <label for="preco">Preço</label>
+            <input type="number" id="preco" min="0" step="0.01" placeholder="0.00" required />
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top:16px;">
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Adicionar produto</button>
+          <button type="button" class="btn btn-secondary hidden" id="btnCancelarEdicao">Cancelar edição</button>
+        </div>
+
+        <div id="msgApp" class="msg"></div>
+      </form>
+    </section>
+
+    <section class="panel table-wrap">
+      <div id="loadingTabela" class="loading">Carregando produtos...</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Categoria</th>
+            <th>Quantidade</th>
+            <th>Preço</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const supabaseUrl = 'https://xktsayntwlnixcwbbpql.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhrdHNheW50d2xuaXhjd2JicHFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3MzYyMzgsImV4cCI6MjA5MDMxMjIzOH0.8JpBRHf63dVo7pe43vp9Ovc-yZjqpKJlQSRkSmxWoBM';
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+    const loginTela = document.getElementById('loginTela');
+    const appTela = document.getElementById('appTela');
+    const loginForm = document.getElementById('loginForm');
+    const emailInput = document.getElementById('email');
+    const senhaInput = document.getElementById('senha');
+    const msgErro = document.getElementById('msgErro');
+    const usuarioLogado = document.getElementById('usuarioLogado');
+    const btnLogout = document.getElementById('btnLogout');
+
+    const formProduto = document.getElementById('formProduto');
+    const produtoInput = document.getElementById('produto');
+    const categoriaInput = document.getElementById('categoria');
+    const quantidadeInput = document.getElementById('quantidade');
+    const precoInput = document.getElementById('preco');
+    const corpoTabela = document.getElementById('corpoTabela');
+    const loadingTabela = document.getElementById('loadingTabela');
+    const msgApp = document.getElementById('msgApp');
+    const btnSalvar = document.getElementById('btnSalvar');
+    const btnCancelarEdicao = document.getElementById('btnCancelarEdicao');
+
+    let editandoId = null;
+    let usuarioAtual = null;
+
+    function mostrarLogin() {
+      loginTela.classList.remove('hidden');
+      appTela.classList.add('hidden');
+    }
+
+    function mostrarTabela() {
+      loginTela.classList.add('hidden');
+      appTela.classList.remove('hidden');
+    }
+
+    function setErro(texto) {
+      msgErro.className = 'msg error';
+      msgErro.textContent = texto;
+    }
+
+    function limparErro() {
+      msgErro.className = 'msg';
+      msgErro.textContent = '';
+    }
+
+    function setMsgApp(texto, tipo = 'ok') {
+      msgApp.className = `msg ${tipo}`;
+      msgApp.textContent = texto;
+    }
+
+    function limparMsgApp() {
+      msgApp.className = 'msg';
+      msgApp.textContent = '';
+    }
+
+    function formatarMoeda(valor) {
+      return Number(valor).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    function statusEstoque(qtd) {
+      if (Number(qtd) <= 5) return '<span class="badge low">Estoque baixo</span>';
+      return '<span class="badge ok">Em estoque</span>';
+    }
+
+    function limparFormulario() {
+      formProduto.reset();
+      editandoId = null;
+      btnSalvar.textContent = 'Adicionar produto';
+      btnCancelarEdicao.classList.add('hidden');
+    }
+
+    function preencherFormulario(item) {
+      produtoInput.value = item.produto;
+      categoriaInput.value = item.categoria;
+      quantidadeInput.value = item.quantidade;
+      precoInput.value = item.preco;
+      editandoId = item.id;
+      btnSalvar.textContent = 'Salvar edição';
+      btnCancelarEdicao.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function carregarProdutos() {
+      loadingTabela.style.display = 'block';
+      corpoTabela.innerHTML = '';
+
+      const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      loadingTabela.style.display = 'none';
+
+      if (error) {
+        console.error(error.message);
+        corpoTabela.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#b42318;">Erro ao carregar produtos.</td></tr>';
+        return;
+      }
+
+      if (!data || !data.length) {
+        corpoTabela.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#666;">Nenhum produto cadastrado.</td></tr>';
+        return;
+      }
+
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.produto}</td>
+          <td>${item.categoria}</td>
+          <td>${item.quantidade}</td>
+          <td>${formatarMoeda(item.preco)}</td>
+          <td>${statusEstoque(item.quantidade)}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-secondary" onclick="editarProduto('${item.id}')">Editar</button>
+              <button class="btn btn-danger" onclick="excluirProduto('${item.id}')">Excluir</button>
+            </div>
+          </td>
+        `;
+        corpoTabela.appendChild(tr);
+      });
+    }
+
+    async function buscarProdutoPorId(id) {
+      const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error) {
+        console.error(error.message);
+        setMsgApp('Erro ao buscar produto.', 'error');
+        return null;
+      }
+
+      return data;
+    }
+
+    async function verificarSessao() {
+      const { data, error } = await supabaseClient.auth.getSession();
+
+      if (error) {
+        console.error(error.message);
+        mostrarLogin();
+        return;
+      }
+
+      if (data.session) {
+        usuarioAtual = data.session.user;
+        usuarioLogado.textContent = `Usuário: ${usuarioAtual.email}`;
+        mostrarTabela();
+        await carregarProdutos();
+      } else {
+        usuarioAtual = null;
+        mostrarLogin();
+      }
+    }
+
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      limparErro();
+
+      const email = emailInput.value.trim();
+      const senha = senhaInput.value.trim();
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password: senha
+      });
+
+      if (error) {
+        setErro('E-mail ou senha inválidos.');
+        console.error(error.message);
+        return;
+      }
+
+      if (data.session) {
+        usuarioAtual = data.session.user;
+        usuarioLogado.textContent = `Usuário: ${usuarioAtual.email}`;
+        mostrarTabela();
+        await carregarProdutos();
+      }
+    });
+
+    btnLogout.addEventListener('click', async function () {
+      await supabaseClient.auth.signOut();
+      usuarioAtual = null;
+      mostrarLogin();
+    });
+
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        usuarioAtual = session.user;
+        usuarioLogado.textContent = `Usuário: ${session.user.email}`;
+        mostrarTabela();
+        await carregarProdutos();
+      } else {
+        usuarioAtual = null;
+        mostrarLogin();
+      }
+    });
+
+    formProduto.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      limparMsgApp();
+
+      const produto = produtoInput.value.trim();
+      const categoria = categoriaInput.value.trim();
+      const quantidade = Number(quantidadeInput.value);
+      const preco = Number(precoInput.value);
+
+      if (!produto || !categoria || Number.isNaN(quantidade) || Number.isNaN(preco)) {
+        setMsgApp('Preencha todos os campos corretamente.', 'error');
+        return;
+      }
+
+      if (!usuarioAtual) {
+        setMsgApp('Usuário não autenticado.', 'error');
+        return;
+      }
+
+      if (editandoId) {
+        const { error } = await supabaseClient
+          .from('produtos')
+          .update({ produto, categoria, quantidade, preco })
+          .eq('id', editandoId);
+
+        if (error) {
+          console.error(error.message);
+          setMsgApp('Erro ao atualizar produto.', 'error');
+          return;
+        }
+
+        setMsgApp('Produto atualizado com sucesso.', 'ok');
+      } else {
+        const { error } = await supabaseClient
+          .from('produtos')
+          .insert({
+            user_id: usuarioAtual.id,
+            produto,
+            categoria,
+            quantidade,
+            preco
+          });
+
+        if (error) {
+          console.error(error.message);
+          setMsgApp('Erro ao adicionar produto.', 'error');
+          return;
+        }
+
+        setMsgApp('Produto adicionado com sucesso.', 'ok');
+      }
+
+      limparFormulario();
+      await carregarProdutos();
+    });
+
+    btnCancelarEdicao.addEventListener('click', function () {
+      limparFormulario();
+      limparMsgApp();
+    });
+
+    window.editarProduto = async function (id) {
+      const item = await buscarProdutoPorId(id);
+      if (!item) return;
+      preencherFormulario(item);
+    };
+
+    window.excluirProduto = async function (id) {
+      const confirmar = confirm('Tem certeza que deseja excluir este produto?');
+      if (!confirmar) return;
+
+      const { error } = await supabaseClient
+        .from('produtos')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error(error.message);
+        setMsgApp('Erro ao excluir produto.', 'error');
+        return;
+      }
+
+      if (editandoId === id) limparFormulario();
+
+      setMsgApp('Produto excluído com sucesso.', 'ok');
+      await carregarProdutos();
+    };
+
+    verificarSessao();
+  </script>
+</body>
+</html>
